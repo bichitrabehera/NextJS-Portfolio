@@ -12,7 +12,7 @@ export default function Heading({
   return (
     <div className="py-6">
       <Tag className={`text-xl font-normal ${className} display`}>
-        <span aria-hidden="true" className="text-foreground/50"></span>⭐{" "}
+        <span aria-hidden="true" className="text-foreground/50"></span>{" "}
         {heading}
       </Tag>
     </div>

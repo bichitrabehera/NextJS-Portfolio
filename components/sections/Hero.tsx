@@ -11,11 +11,18 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 function Home() {
   return (
     <section id="home" className="mx-auto flex-col pt-24 pb-12 md:flex-row">
-      <div className="text-foreground space-y-4 text-justify">
+      <div className="text-foreground/50 space-y-4 text-justify">
         <p>Hey, I&apos;m</p>
 
         <p>
-          <span className="font-bold text-xl display">Bichitra Behera.</span>
+          <span className="display text-foreground text-xl font-bold italic">
+            Bichitra Behera.
+          </span>
+        </p>
+
+        <p>
+          Available for work based in{" "}
+          <span className="text-foreground">Bangalore</span>, India.
         </p>
 
         <p>
@@ -92,7 +99,7 @@ function InlineChip({
       href={href}
       target={isExternal ? "_blank" : undefined}
       rel={isExternal ? "noopener noreferrer" : undefined}
-      className="border-foreground/20 border-dashed bg-foreground/5 text-foreground hover:text-foreground/50 inline-flex items-center gap-1.5 rounded border px-2 py-0.5 transition-colors"
+      className="border-foreground/20 text-foreground hover:text-foreground/50 inline-flex items-center gap-1 underline underline-offset-4"
     >
       {children}
     </a>

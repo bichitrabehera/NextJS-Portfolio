@@ -7,8 +7,8 @@ export interface Project {
 
   image: string;
   techStack: string[];
-  link: string;
-  linkUrl: string;
+  link?: string;
+  linkUrl?: string;
   github?: string;
   slug?: string;
   type?: ProjectType;
@@ -170,10 +170,8 @@ export const projects: Record<string, Project> = {
     image: "/assets/location-agent.png",
 
     // TODO: fill in the real stack from the repo.
-    techStack: [],
+    techStack: ["NodeJS", "Gemini API","Big Query"],
 
-    link: "https://github.com/bichitrabehera/location-agent",
-    linkUrl: "github.com/bichitrabehera/location-agent",
     github: "https://github.com/bichitrabehera/location-agent",
     slug: "location-agent",
     type: "personal",
@@ -191,10 +189,8 @@ export const projects: Record<string, Project> = {
     image: "/assets/rag-langchain.png",
 
     // TODO: confirm the full stack (vector store, LLM, language).
-    techStack: ["LangChain"],
+    techStack: ["LangChain", "TypeScript", "Qdrant"],
 
-    link: "https://github.com/bichitrabehera/rag-langchain",
-    linkUrl: "github.com/bichitrabehera/rag-langchain",
     github: "https://github.com/bichitrabehera/rag-langchain",
     slug: "rag-langchain",
     type: "personal",

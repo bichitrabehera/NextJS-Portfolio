@@ -96,7 +96,7 @@ body {
   --leading-tight: 1.05;
   --leading-snug: 1.25;
   --leading-body: 1.75;
-  --background: #000000;
+  --background: #121212;
   --foreground: #fafafa;
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
@@ -110,7 +110,7 @@ body {
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
+  --muted-foreground: oklch(42.38% 0.13323 142.787);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
@@ -144,7 +144,7 @@ body {
   --secondary: oklch(0.93 0.01 250);
   --secondary-foreground: oklch(0.25 0.03 265);
   --muted: oklch(0.93 0.01 250);
-  --muted-foreground: oklch(0.48 0.03 265);
+  --muted-foreground: oklch(45.745% 0.12162 149.03);
   --accent: oklch(0.93 0.01 250);
   --accent-foreground: oklch(0.25 0.03 265);
   --destructive: oklch(0.58 0.2 25);

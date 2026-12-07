@@ -29,7 +29,7 @@ const DAY_LABELS = [
 ];
 
 const COLORS = [
-  "color-mix(in oklch, var(--muted-foreground) 10%, transparent)",
+  "color-mix(in oklch, var(--muted-foreground) 3%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 40%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 60%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 80%, transparent)",
@@ -186,7 +186,7 @@ export default function GithubHeatmap() {
 
   return (
     <>
-      <section id="github" className="overflow-x-auto pt-8 pb-4 p-2 border-dashed border-foreground/20 rounded-lg border">
+      <section id="github" className="overflow-x-auto p-2 pt-8 pb-4">
         <div
           className="relative"
           style={{
@@ -245,8 +245,8 @@ export default function GithubHeatmap() {
           </div>
         </div>
       </section>
-      <div className="flex overflow-hidden mt-4">
-        <p className="text-sm text-foreground/60">
+      <div className="mt-4 flex overflow-hidden">
+        <p className="text-foreground/60 text-sm">
           Total Contributions: {totalContributions}
         </p>
       </div>

@@ -11,7 +11,7 @@ function Skills() {
         {skillStacks.map((stack, index) => (
           <div key={stack.category}>
             <div className="mb-6 flex items-center gap-3">
-              <h3 className="text-foreground font-medium">{stack.category}</h3>
+              <h3 className="text-foreground text-base">{stack.category}</h3>
             </div>
 
             <div className="flex flex-wrap gap-2 space-y-1">
@@ -25,7 +25,7 @@ function Skills() {
                   >
                     {Icon ? <Icon size={18} /> : null}
 
-                    <span>{skill.name}</span>
+                    <span className="text-foreground/70">{skill.name}</span>
                   </div>
                 );
               })}
