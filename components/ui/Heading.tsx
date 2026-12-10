@@ -11,7 +11,7 @@ export default function Heading({
 }: HeadingProps) {
   return (
     <div className="py-6">
-      <Tag className={`text-xl font-normal ${className} display`}>
+      <Tag className={`text-xl font-normal ${className} italic`}>
         <span aria-hidden="true" className="text-foreground/50"></span>{" "}
         {heading}
       </Tag>

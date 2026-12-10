@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-// import  experiences  from "@/data/exp";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+
+/* -------------------------------------------------------------------------- */
+/* Data                                                                       */
+/* -------------------------------------------------------------------------- */
 
 export type Experience = {
   role: string;
   company?: string;
-  duration: string;
+  duration: string; // e.g. "Jun 2026 – Oct 2026" or "Jan 2025 – Present"
 };
+
 export const experiences: Experience[] = [
   {
     role: "Web Lead",
@@ -17,7 +29,7 @@ export const experiences: Experience[] = [
   {
     role: "Full Stack Dev",
     company: "SheBuilds Bangalore",
-    duration: "Feb 2026 – Present",
+    duration: "Feb 2026 – Sep 2026",
   },
   {
     role: "App Developer",
@@ -31,6 +43,10 @@ export const experiences: Experience[] = [
   },
 ];
 
+/* -------------------------------------------------------------------------- */
+/* Date helpers (everything is a "month index" = year * 12 + month)           */
+/* -------------------------------------------------------------------------- */
+
 const MONTHS: Record<string, number> = {
   jan: 0,
   feb: 1,
@@ -41,7 +57,6 @@ const MONTHS: Record<string, number> = {
   jul: 6,
   aug: 7,
   sep: 8,
-  sept: 8,
   oct: 9,
   nov: 10,
   dec: 11,
@@ -62,80 +77,74 @@ const MONTH_NAMES = [
   "Dec",
 ];
 
-function parseMonthYear(raw: string) {
-  const trimmed = raw.trim();
-
-  const match = trimmed.match(/([A-Za-z]+)\.?\s+(\d{4})/);
+function parseMonthYear(raw: string, fallbackYear: number) {
+  const match = raw.trim().match(/([A-Za-z]+)\.?\s+(\d{4})/);
 
   if (!match) {
-    const yearOnly = trimmed.match(/\d{4}/);
-
-    return {
-      year: yearOnly ? Number(yearOnly[0]) : new Date().getFullYear(),
-      month: 0,
-    };
+    const yearOnly = raw.match(/\d{4}/);
+    return (yearOnly ? Number(yearOnly[0]) : fallbackYear) * 12;
   }
 
-  const raw3 = match[1].toLowerCase().slice(0, 3);
-
-  const raw4 = match[1].toLowerCase().slice(0, 4);
-
-  const month = MONTHS[raw4] ?? MONTHS[raw3] ?? 0;
-
-  return {
-    year: Number(match[2]),
-    month,
-  };
+  const month = MONTHS[match[1].toLowerCase().slice(0, 3)] ?? 0;
+  return Number(match[2]) * 12 + month;
 }
 
-function toDecimalYear(year: number, month: number) {
-  return year + month / 12;
-}
-
-function parseDuration(
-  duration: string,
-  currentDate: { year: number; month: number },
-) {
+function parseDuration(duration: string, nowIndex: number) {
   const [startRaw, endRaw = "Present"] = duration
     .split(/[–—-]/)
     .map((part) => part.trim());
 
   const isPresent = /present|now/i.test(endRaw);
+  const fallbackYear = Math.floor(nowIndex / 12);
 
-  const start = parseMonthYear(startRaw);
+  const start = parseMonthYear(startRaw, fallbackYear);
+  const end = isPresent ? nowIndex : parseMonthYear(endRaw, fallbackYear);
 
-  const end = isPresent ? currentDate : parseMonthYear(endRaw);
-
+  // `end` is inclusive, so the bar runs to the *end* of that month.
   return {
     isPresent,
-    startDecimal: toDecimalYear(start.year, start.month),
-    endDecimal: toDecimalYear(end.year, end.month),
+    startIndex: Math.min(start, end),
+    endIndex: Math.max(start, end) + 1,
   };
 }
+
+function formatMonths(count: number) {
+  const years = Math.floor(count / 12);
+  const months = count % 12;
+  const parts: string[] = [];
+  if (years) parts.push(`${years} yr${years > 1 ? "s" : ""}`);
+  if (months) parts.push(`${months} mo`);
+  return parts.join(" ") || "1 mo";
+}
+
+/* -------------------------------------------------------------------------- */
+/* Layout constants                                                           */
+/* -------------------------------------------------------------------------- */
+
+const YEAR_ROW = 26; // height of the row holding the year numbers
+const MONTH_ROW = 24; // height of the row holding month names
+const HEADER_HEIGHT = YEAR_ROW + MONTH_ROW;
+
+const TOP_PADDING = 16;
+const BOTTOM_PADDING = 36;
 
 const ROW_HEIGHT = 64;
-const HEADER_HEIGHT = 42;
+const BAR_HEIGHT = 52;
 
-const TOP_PADDING = 22;
-const BOTTOM_PADDING = 24;
+const NORMAL_YEAR_WIDTH = 120; // years with no experience
+const FOCUS_YEAR_WIDTH = 440; // years that contain experience
 
-const NORMAL_YEAR_WIDTH = 120;
-const FOCUS_YEAR_WIDTH = 440;
-const FOCUS_PADDING = 1;
+const BAR_INSET = 16; // text padding inside a bar
+const ACCENT_WIDTH = 3;
+const LABEL_GAP = 12; // gap between a bar and its outside label
+const END_GUTTER = 32; // breathing room after the last label
 
-function getFocusYears(parsed: { startDecimal: number; endDecimal: number }[]) {
-  if (!parsed.length) return null;
+const useIsoLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-  const dates = parsed.flatMap((item) => [item.startDecimal, item.endDecimal]);
-
-  const min = Math.floor(Math.min(...dates));
-  const max = Math.ceil(Math.max(...dates));
-
-  return {
-    start: min - FOCUS_PADDING,
-    end: max + FOCUS_PADDING,
-  };
-}
+/* -------------------------------------------------------------------------- */
+/* Component                                                                  */
+/* -------------------------------------------------------------------------- */
 
 export function ExperienceTimeline({
   experiences,
@@ -144,193 +153,214 @@ export function ExperienceTimeline({
 }: {
   experiences: Experience[];
   startYear?: number;
-  endYear?: number;
+  endYear?: number; // exclusive, like a normal range
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const measureRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  const drag = useRef({
-    active: false,
-    startX: 0,
-    startScrollLeft: 0,
-  });
-
+  const drag = useRef({ active: false, startX: 0, startScrollLeft: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [hover, setHover] = useState<number | null>(null); // month index
 
-  const [hoverDecimal, setHoverDecimal] = useState<number | null>(null);
+  const [textWidths, setTextWidths] = useState<Record<string, number>>({});
 
-  // Use the explicit range for the SSR snapshot, then resolve the real date
-  // after hydration so `Present` cannot produce different server/client HTML.
-  const [currentDate, setCurrentDate] = useState(() => ({
-    year: endYear ?? startYear ?? 0,
-    month: 0,
-  }));
+  /*
+   * Server render uses a fixed date; the real date is resolved after hydration
+   * so "Present" can't cause a server/client HTML mismatch.
+   */
+  const [nowIndex, setNowIndex] = useState(
+    () => (endYear ?? startYear ?? 2000) * 12,
+  );
 
   useEffect(() => {
     const now = new Date();
-
-    setCurrentDate({
-      year: now.getFullYear(),
-      month: now.getMonth(),
-    });
+    setNowIndex(now.getFullYear() * 12 + now.getMonth());
   }, []);
 
-  /* ------------------------------------------------------------------------ */
-  /* Parse experiences                                                        */
-  /* ------------------------------------------------------------------------ */
+  /* ----------------------------- Parse + sort ----------------------------- */
 
-  const parsed = useMemo(() => {
-    return experiences
-      .map((experience) => ({
-        ...experience,
-        ...parseDuration(experience.duration, currentDate),
-      }))
-      .sort((a, b) => b.startDecimal - a.startDecimal);
-  }, [currentDate, experiences]);
+  const parsed = useMemo(
+    () =>
+      experiences
+        .map((experience, i) => ({
+          ...experience,
+          id: `${experience.role}-${experience.company ?? ""}-${i}`,
+          ...parseDuration(experience.duration, nowIndex),
+        }))
+        .sort((a, b) => b.startIndex - a.startIndex),
+    [experiences, nowIndex],
+  );
+
+  /* ------------------------------ Year range ------------------------------ */
 
   const hasCustomRange =
     Number.isFinite(startYear) &&
     Number.isFinite(endYear) &&
     (endYear as number) > (startYear as number);
 
-  const focusYears = useMemo(() => {
+  const { minYear, maxYear, focusStart, focusEnd } = useMemo(() => {
     if (hasCustomRange) {
-      return { start: startYear as number, end: endYear as number };
+      return {
+        minYear: startYear as number,
+        maxYear: endYear as number,
+        focusStart: startYear as number,
+        focusEnd: endYear as number,
+      };
     }
 
-    return getFocusYears(parsed);
-  }, [endYear, hasCustomRange, parsed, startYear]);
-
-  const widthForYear = (year: number) => {
-    if (focusYears && year >= focusYears.start && year < focusYears.end) {
-      return FOCUS_YEAR_WIDTH;
+    if (!parsed.length) {
+      const y = Math.floor(nowIndex / 12);
+      return { minYear: y - 1, maxYear: y + 2, focusStart: y, focusEnd: y + 1 };
     }
 
-    return NORMAL_YEAR_WIDTH;
-  };
-
-  /* ------------------------------------------------------------------------ */
-  /* Current date                                                             */
-  /* ------------------------------------------------------------------------ */
-
-  const nowDecimal = toDecimalYear(currentDate.year, currentDate.month);
-
-  /* ------------------------------------------------------------------------ */
-  /* Timeline bounds                                                          */
-  /* ------------------------------------------------------------------------ */
-
-  const { minYear, maxYear } = useMemo(() => {
-    const starts = parsed.map((item) => item.startDecimal);
-
-    const ends = parsed.map((item) => item.endDecimal);
-
-    const min = hasCustomRange
-      ? (startYear as number)
-      : parsed.length
-        ? Math.floor(Math.min(...starts)) - FOCUS_PADDING
-        : Math.floor(nowDecimal) - FOCUS_PADDING;
-
-    const max = hasCustomRange
-      ? (endYear as number)
-      : parsed.length
-        ? Math.ceil(Math.max(...ends)) + FOCUS_PADDING
-        : Math.ceil(nowDecimal) + FOCUS_PADDING;
+    const first = Math.floor(Math.min(...parsed.map((p) => p.startIndex)) / 12);
+    const last = Math.floor(
+      (Math.max(...parsed.map((p) => p.endIndex)) - 1) / 12,
+    );
 
     return {
-      minYear: min,
-      maxYear: max,
+      minYear: first - 1,
+      maxYear: last + 2,
+      focusStart: first,
+      focusEnd: last + 1,
     };
-  }, [endYear, hasCustomRange, nowDecimal, parsed, startYear]);
+  }, [endYear, hasCustomRange, nowIndex, parsed, startYear]);
 
-  const years = useMemo(() => {
-    const result: number[] = [];
+  const years = useMemo(
+    () => Array.from({ length: maxYear - minYear }, (_, i) => minYear + i),
+    [minYear, maxYear],
+  );
 
-    for (let year = minYear; year < maxYear; year++) {
-      result.push(year);
-    }
+  const widthForYear = useCallback(
+    (year: number) =>
+      year >= focusStart && year < focusEnd
+        ? FOCUS_YEAR_WIDTH
+        : NORMAL_YEAR_WIDTH,
+    [focusStart, focusEnd],
+  );
 
-    return result;
-  }, [minYear, maxYear]);
-
-  /* ------------------------------------------------------------------------ */
-  /* Horizontal positioning                                                   */
-  /* ------------------------------------------------------------------------ */
-
-  const xForYear = (year: number) => {
+  const yearStarts = useMemo(() => {
+    const map = new Map<number, number>();
     let x = 0;
+    for (const year of years) {
+      map.set(year, x);
+      x += widthForYear(year);
+    }
+    return { map, total: x };
+  }, [years, widthForYear]);
 
-    for (let currentYear = minYear; currentYear < year; currentYear++) {
-      x += widthForYear(currentYear);
+  /** x position (px) of the start of a month index */
+  const xForMonth = useCallback(
+    (index: number) => {
+      const year = Math.floor(index / 12);
+      const month = index - year * 12;
+      const base =
+        yearStarts.map.get(year) ??
+        (year < minYear ? 0 : yearStarts.total);
+      return base + (month / 12) * widthForYear(year);
+    },
+    [minYear, widthForYear, yearStarts],
+  );
+
+  /* ------------------------ Measure label text widths ---------------------- */
+
+  const measure = useCallback(() => {
+    const next: Record<string, number> = {};
+    for (const [id, el] of Object.entries(measureRefs.current)) {
+      if (el) next[id] = Math.ceil(el.getBoundingClientRect().width);
     }
 
-    return x;
-  };
+    setTextWidths((prev) => {
+      const keys = Object.keys(next);
+      const same =
+        keys.length === Object.keys(prev).length &&
+        keys.every((k) => prev[k] === next[k]);
+      return same ? prev : next;
+    });
+  }, []);
 
-  const xFor = (decimal: number) => {
-    const year = Math.floor(decimal);
-    const fraction = decimal - year;
+  useIsoLayoutEffect(() => {
+    measure();
+  }, [measure, parsed]);
 
-    return (
-      xForYear(year) + fraction * widthForYear(year) + widthForYear(year) / 24
-    );
-  };
-  /* ------------------------------------------------------------------------ */
-  /* Convert pointer position into year + month                               */
-  /* ------------------------------------------------------------------------ */
+  useEffect(() => {
+    // Fonts can load after first paint and change text widths.
+    document.fonts?.ready.then(measure);
+  }, [measure]);
 
-  const decimalFromPointer = (clientX: number) => {
+  /* --------------------------- Rows: inside / outside ---------------------- */
+
+  const rows = useMemo(() => {
+    return parsed.map((experience, index) => {
+      const left = xForMonth(experience.startIndex);
+      const barWidth = Math.max(xForMonth(experience.endIndex) - left, 8);
+
+      const textWidth = textWidths[experience.id] ?? 0;
+      const fitsInside =
+        textWidth > 0 &&
+        barWidth >= textWidth + BAR_INSET * 2 + ACCENT_WIDTH;
+
+      const right = fitsInside
+        ? left + barWidth
+        : left + barWidth + LABEL_GAP + textWidth;
+
+      return {
+        experience,
+        left,
+        barWidth,
+        fitsInside,
+        right,
+        top: HEADER_HEIGHT + TOP_PADDING + index * ROW_HEIGHT,
+        months: experience.endIndex - experience.startIndex,
+      };
+    });
+  }, [parsed, textWidths, xForMonth]);
+
+  const totalWidth = Math.max(
+    yearStarts.total,
+    ...rows.map((row) => row.right + END_GUTTER),
+  );
+
+  const totalHeight =
+    HEADER_HEIGHT + TOP_PADDING + parsed.length * ROW_HEIGHT + BOTTOM_PADDING;
+
+  /* ----------------------------- Initial scroll ---------------------------- */
+
+  useIsoLayoutEffect(() => {
     const container = scrollRef.current;
+    if (!container) return;
 
+    const center =
+      (xForMonth(focusStart * 12) + xForMonth(focusEnd * 12)) / 2;
+
+    container.scrollLeft = Math.max(0, center - container.clientWidth / 2);
+    // Only re-center when the layout itself changes, not on every hover.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusStart, focusEnd, minYear, maxYear]);
+
+  /* ------------------------------ Pointer logic ---------------------------- */
+
+  const monthFromPointer = (clientX: number) => {
+    const container = scrollRef.current;
     if (!container) return null;
 
-    const rect = container.getBoundingClientRect();
+    const x = clientX - container.getBoundingClientRect().left + container.scrollLeft;
 
-    /*
-     * clientX
-     *   ↓
-     * viewport position
-     *
-     * + scrollLeft
-     *   ↓
-     *
-     * timeline position
-     */
+    for (const year of years) {
+      const start = yearStarts.map.get(year) ?? 0;
+      const width = widthForYear(year);
 
-    const timelineX = clientX - rect.left + container.scrollLeft;
-
-    /*
-     * Find which year contains
-     * this horizontal position.
-     */
-
-    for (let year = minYear; year < maxYear; year++) {
-      const startX = xForYear(year);
-
-      const yearWidth = widthForYear(year);
-
-      const endX = startX + yearWidth;
-
-      if (timelineX >= startX && timelineX < endX) {
-        let month = Math.floor(((timelineX - startX) / yearWidth) * 12);
-
-        month = Math.max(0, Math.min(11, month));
-
-        /*
-         * Snap to the center of the month.
-         */
-
-        return year + month / 12;
+      if (x >= start && x < start + width) {
+        const month = Math.min(11, Math.floor(((x - start) / width) * 12));
+        return year * 12 + month;
       }
     }
-
     return null;
   };
 
-  /* ------------------------------------------------------------------------ */
-  /* Dragging                                                                 */
-  /* ------------------------------------------------------------------------ */
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0 || !scrollRef.current) {
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Touch and pen already scroll natively; only mouse needs drag-to-pan.
+    if (e.pointerType !== "mouse" || e.button !== 0 || !scrollRef.current) {
       return;
     }
 
@@ -341,260 +371,269 @@ export function ExperienceTimeline({
     };
 
     setIsDragging(true);
-
-    /*
-     * Hide month hover guide while grabbing.
-     */
-
-    setHoverDecimal(null);
-
+    setHover(null);
     scrollRef.current.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (drag.current.active && scrollRef.current) {
-      const delta = e.clientX - drag.current.startX;
-
-      scrollRef.current.scrollLeft = drag.current.startScrollLeft - delta;
-
+      scrollRef.current.scrollLeft =
+        drag.current.startScrollLeft - (e.clientX - drag.current.startX);
       return;
     }
 
-    /*
-     * Normal pointer movement:
-     * show the month guide.
-     */
-
-    if (!isDragging) {
-      setHoverDecimal(decimalFromPointer(e.clientX));
-    }
+    if (e.pointerType === "mouse") setHover(monthFromPointer(e.clientX));
   };
 
-  const handlePointerLeave = () => {
-    if (!drag.current.active) {
-      setHoverDecimal(null);
-    }
-  };
-
-  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!drag.current.active || !scrollRef.current) {
-      return;
-    }
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active || !scrollRef.current) return;
 
     drag.current.active = false;
-
     setIsDragging(false);
-
-    setHoverDecimal(null);
 
     if (scrollRef.current.hasPointerCapture(e.pointerId)) {
       scrollRef.current.releasePointerCapture(e.pointerId);
     }
   };
 
-  /* ------------------------------------------------------------------------ */
-  /* Dimensions                                                               */
-  /* ------------------------------------------------------------------------ */
+  /* --------------------------------- Render -------------------------------- */
 
-  const totalWidth = useMemo(() => {
-    let width = 0;
+  const nowVisible = nowIndex >= minYear * 12 && nowIndex < maxYear * 12;
 
-    for (let year = minYear; year < maxYear; year++) {
-      width += widthForYear(year);
-    }
-
-    return width;
-  }, [minYear, maxYear]);
-
-  const totalHeight =
-    HEADER_HEIGHT + TOP_PADDING + parsed.length * ROW_HEIGHT + BOTTOM_PADDING;
-
-  /* ------------------------------------------------------------------------ */
-  /* Show the experience range on first render                                */
-  /* ------------------------------------------------------------------------ */
-
-  useEffect(() => {
-    const container = scrollRef.current;
-    if (!container) return;
-
-    const experienceStart = focusYears?.start ?? minYear;
-    const experienceEnd = focusYears?.end ?? maxYear;
-    const experienceCenter =
-      (xForYear(experienceStart) + xForYear(experienceEnd)) / 2;
-
-    container.scrollLeft = Math.max(
-      0,
-      experienceCenter - container.clientWidth / 2,
-    );
-  }, [focusYears, minYear, maxYear, totalWidth]);
-
-  /* ------------------------------------------------------------------------ */
-  /* Hover month information                                                  */
-  /* ------------------------------------------------------------------------ */
-
-  const hoverInfo = useMemo(() => {
-    if (hoverDecimal === null || isDragging) {
-      return null;
-    }
-
-    const year = Math.floor(hoverDecimal);
-
-    const month = Math.round((hoverDecimal - year) * 12);
-
-    return {
-      year,
-      month: Math.max(0, Math.min(11, month)),
-    };
-  }, [hoverDecimal, isDragging]);
-
-  /* ------------------------------------------------------------------------ */
-  /* Render                                                                   */
-  /* ------------------------------------------------------------------------ */
+  const hoverYear = hover !== null ? Math.floor(hover / 12) : null;
+  const hoverMonth = hover !== null ? hover - (hoverYear as number) * 12 : null;
 
   return (
-    <div
-      className="relative p-1"
-    >
+    <div className="relative">
       <div
         ref={scrollRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
+        role="region"
+        aria-label="Experience timeline"
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onPointerLeave={handlePointerLeave}
-        className={`bg-background w-full overflow-hidden overflow-x-auto select-none ${
+        onPointerLeave={() => !drag.current.active && setHover(null)}
+        className={`focus-visible:ring-foreground/30 w-full overflow-x-auto overflow-y-hidden rounded-xl select-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:outline-none [&::-webkit-scrollbar]:hidden ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
-        } `}
+        }`}
       >
         <div
           className="relative"
-          style={{
-            width: totalWidth,
-            height: totalHeight,
-          }}
+          style={{ width: totalWidth, height: totalHeight }}
         >
+          {/* ------------------------------ Grid ------------------------------ */}
           {years.map((year) => {
-            const yearX = xForYear(year);
-
-            const yearWidth = widthForYear(year);
+            const x = yearStarts.map.get(year) ?? 0;
+            const width = widthForYear(year);
+            const isFocus = width === FOCUS_YEAR_WIDTH;
+            const isNowYear = Math.floor(nowIndex / 12) === year;
 
             return (
-              <div key={year}>
-                {/* Year */}
+              <div
+                key={year}
+                className="absolute inset-y-0"
+                style={{ left: x, width }}
+              >
+                {/* Year divider, runs the full height */}
+                <div className="bg-foreground/15 absolute inset-y-0 left-0 w-px" />
 
+                {/* Year number */}
                 <div
-                  className="text-foreground/50 absolute -top-2 mt-0 flex h-[28px] items-center text-xs font-medium tracking-wide"
-                  style={{
-                    left: yearX + 10,
-                  }}
+                  className={`absolute left-3 flex items-center text-sm font-semibold tabular-nums ${
+                    isNowYear ? "text-foreground" : "text-foreground/60"
+                  }`}
+                  style={{ top: 0, height: YEAR_ROW }}
                 >
                   {year}
                 </div>
 
-                {/* Month numbers */}
-
+                {/* Month ticks + names */}
                 <div
-                  className="pointer-events-none absolute top-[20px] flex h-[15px] w-full items-center"
-                  style={{
-                    left: yearX,
-                    width: yearWidth,
-                  }}
+                  className="absolute inset-x-0 flex"
+                  style={{ top: YEAR_ROW, height: MONTH_ROW }}
                 >
-                  {Array.from({
-                    length: 12,
-                  }).map((_, month) => (
-                    <div
-                      key={month}
-                      className="text-foreground/40 flex-1 text-center text-xs leading-none"
-                    >
-                      {month + 1}
-                    </div>
-                  ))}
+                  {MONTH_NAMES.map((name, month) => {
+                    const isHovered =
+                      hoverYear === year && hoverMonth === month;
+
+                    return (
+                      <div
+                        key={name}
+                        className={`flex flex-1 items-center justify-center text-[11px] leading-none ${
+                          isHovered
+                            ? "text-foreground font-medium"
+                            : "text-foreground/40"
+                        }`}
+                      >
+                        {isFocus ? name : ""}
+                      </div>
+                    );
+                  })}
                 </div>
+
+                {/* Faint month lines, only where there's room for them */}
+                {isFocus &&
+                  Array.from({ length: 11 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="bg-foreground/[0.06] absolute w-px"
+                      style={{
+                        left: ((i + 1) / 12) * width,
+                        top: YEAR_ROW,
+                        bottom: 0,
+                      }}
+                    />
+                  ))}
               </div>
             );
           })}
-          <div className="border-foreground/20 absolute top-[40px] right-0 left-0 h-px border" />
 
+          {/* Header baseline */}
           <div
-            className="absolute z-20 w-px bg-blue-600/90"
-            style={{
-              left: xFor(nowDecimal),
-              top: HEADER_HEIGHT,
-              bottom: -3,
-            }}
-          >
-            <div className="absolute -top-[40px] -left-[3px] h-3.5 w-1.5 rounded-full bg-blue-600" />
+            className="bg-foreground/15 absolute inset-x-0 h-px"
+            style={{ top: HEADER_HEIGHT }}
+          />
 
-            <span className="absolute top-1 left-2.5 text-xs font-medium whitespace-nowrap text-blue-600">
-              Now
-            </span>
-          </div>
-
-          {hoverDecimal !== null && hoverInfo && (
-            <>
-              {/* Vertical guide */}
-
-              <div
-                className="border-foreground/20 pointer-events-none absolute z-10 w-px border"
-                style={{
-                  left: xFor(hoverDecimal),
-                  top: HEADER_HEIGHT,
-                  bottom: 0,
-                }}
-              />
-
-              {/* Month tooltip */}
-
-              <div
-                className="bg-foreground text-background pointer-events-none absolute z-30 -translate-x-1/2 rounded-md px-2 py-1 text-xs font-medium shadow-sm"
-                style={{
-                  left: xFor(hoverDecimal),
-                  top: 5,
-                }}
-              >
-                {MONTH_NAMES[hoverInfo.month]} {hoverInfo.year}
+          {/* ------------------------- Hovered month ------------------------- */}
+          {hover !== null && (
+            <div
+              className="bg-foreground/[0.05] pointer-events-none absolute"
+              style={{
+                left: xForMonth(hover),
+                width: xForMonth(hover + 1) - xForMonth(hover),
+                top: YEAR_ROW,
+                bottom: 0,
+              }}
+            >
+              {/* Make the month readable even in compressed years */}
+              <div className="bg-foreground text-background absolute -top-0.5 left-1/2 z-30 -translate-x-1/2 rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap shadow-sm">
+                {MONTH_NAMES[hoverMonth as number]} {hoverYear}
               </div>
-            </>
+            </div>
           )}
 
-          {parsed.map((experience, index) => {
-            const left = xFor(experience.startDecimal);
+          {/* ------------------------------ Now ------------------------------ */}
+          {nowVisible && (
+            <div
+              className="pointer-events-none absolute z-20 w-px bg-sky-500"
+              style={{
+                left: xForMonth(nowIndex) + (widthForYear(Math.floor(nowIndex / 12)) / 24),
+                top: HEADER_HEIGHT,
+                bottom: 0,
+              }}
+            >
+              <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-sky-500 px-2 py-0.5 text-[11px] leading-4 font-medium text-white">
+                Now
+              </span>
+            </div>
+          )}
 
-            const end = xFor(experience.endDecimal);
-
-            const width = end - left;
-
-            const top = HEADER_HEIGHT + TOP_PADDING + index * ROW_HEIGHT;
-
-            return (
+          {/* ---------------------- Hidden text measurers --------------------- */}
+          <div
+            aria-hidden
+            className="pointer-events-none invisible absolute top-0 left-0"
+          >
+            {parsed.map((experience) => (
               <div
-                key={`${experience.role}-${experience.company ?? index}`}
-                className="bg-foreground/[0.055] absolute flex flex-col items-start justify-center gap-0.5 overflow-hidden rounded px-2 py-1 transition-colors border border-dashed border-foreground/20"
-                style={{
-                  left,
-                  width,
-                  top,
+                key={experience.id}
+                ref={(el) => {
+                  measureRefs.current[experience.id] = el;
                 }}
+                className="absolute flex w-max flex-col whitespace-nowrap"
               >
-                <span className="text-foreground w-full text-sm leading-5 font-medium">
+                <span className="text-sm leading-5 font-medium">
                   {experience.role}
                 </span>
-
                 {experience.company && (
-                  <span className="text-foreground/40 w-full text-xs leading-5">
-                    {experience.company}
-                  </span>
+                  <span className="text-xs leading-5">{experience.company}</span>
                 )}
               </div>
-            );
-          })}
+            ))}
+          </div>
 
+          {/* ------------------------------ Bars ------------------------------ */}
+          {rows.map(
+            ({ experience, left, barWidth, fitsInside, top, months }) => {
+              const label = (
+                <>
+                  <span className="text-foreground block truncate text-sm leading-5 font-medium">
+                    {experience.role}
+                  </span>
+                  {experience.company && (
+                    <span className="text-foreground/50 block truncate text-xs leading-5">
+                      {experience.company}
+                    </span>
+                  )}
+                </>
+              );
+
+              return (
+                <div key={experience.id}>
+                  <div
+                    title={`${experience.role}${
+                      experience.company ? `, ${experience.company}` : ""
+                    } (${experience.duration}, ${formatMonths(months)})`}
+                    className={`absolute z-10 overflow-hidden rounded-lg border transition-colors ${
+                      experience.isPresent
+                        ? "border-sky-500/30 bg-sky-500/10 hover:bg-sky-500/15"
+                        : "border-foreground/10 bg-foreground/[0.04] hover:bg-foreground/[0.07]"
+                    }`}
+                    style={{
+                      left,
+                      width: barWidth,
+                      top: top + (ROW_HEIGHT - BAR_HEIGHT) / 2,
+                      height: BAR_HEIGHT,
+                    }}
+                  >
+                    {/* Accent edge */}
+                    <div
+                      className={`absolute inset-y-0 left-0 ${
+                        experience.isPresent ? "bg-sky-500" : "bg-foreground/30"
+                      }`}
+                      style={{ width: ACCENT_WIDTH }}
+                    />
+
+                    {fitsInside && (
+                      <div
+                        className="flex h-full flex-col justify-center"
+                        style={{ paddingInline: BAR_INSET + ACCENT_WIDTH }}
+                      >
+                        {label}
+                      </div>
+                    )}
+                  </div>
+
+                  {!fitsInside && (
+                    <div
+                      className="pointer-events-none absolute z-10 flex flex-col justify-center"
+                      style={{
+                        left: left + barWidth + LABEL_GAP,
+                        top: top + (ROW_HEIGHT - BAR_HEIGHT) / 2,
+                        height: BAR_HEIGHT,
+                      }}
+                    >
+                      <span className="text-foreground text-sm leading-5 font-medium whitespace-nowrap">
+                        {experience.role}
+                      </span>
+                      {experience.company && (
+                        <span className="text-foreground/50 text-xs leading-5 whitespace-nowrap">
+                          {experience.company}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            },
+          )}
         </div>
       </div>
 
-      <div className="from-background via-background/90 pointer-events-none absolute inset-y-0 left-0 z-30 w-12 bg-linear-to-r to-transparent" />
-      <div className="from-background via-background/90 pointer-events-none absolute inset-y-0 right-0 z-30 w-12 bg-linear-to-l to-transparent" />
+      {/* Edge fades hint that the timeline scrolls */}
+      <div className="from-background pointer-events-none absolute inset-y-0 left-0 z-30 w-10 rounded-l-xl bg-linear-to-r to-transparent" />
+      <div className="from-background pointer-events-none absolute inset-y-0 right-0 z-30 w-10 rounded-r-xl bg-linear-to-l to-transparent" />
     </div>
   );
 }

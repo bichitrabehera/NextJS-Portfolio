@@ -4,8 +4,9 @@ const Navbar = () => {
   return (
     <div>
       <Snowfall
-        snowflakeCount={300}
-        speed={[10, 10]}
+        snowflakeCount={10}
+        wind={[5,5]}
+        speed={[5, 5]}
         color="gray"
         style={{
           position: "fixed",

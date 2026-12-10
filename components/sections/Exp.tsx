@@ -11,7 +11,7 @@ function Exp() {
           Hold and scroll <HandwrittenArrow />
         </HandwrittenNote>
       </div>
-      <div className="border-foreground/20 border-dashed rounded-lg border-y py-2">
+      <div className="border-foreground/20 border-double border-y py-2">
         <ExperienceTimeline
         startYear={2025}
         endYear={2028}

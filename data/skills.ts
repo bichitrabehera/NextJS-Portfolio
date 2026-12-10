@@ -21,7 +21,6 @@ import {
   Supabase,
   Cloudflare,
   RadixUI,
-  ReactQuery,
   Clerk,
   Cloudinary,
   Postman,
