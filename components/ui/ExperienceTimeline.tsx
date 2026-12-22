@@ -24,7 +24,7 @@ export const experiences: Experience[] = [
   {
     role: "Web Lead",
     company: "Compassion Crew",
-    duration: "Jun 2026 – Present",
+    duration: "Jun 2026 – Sep 2026",
   },
   {
     role: "Full Stack Dev",

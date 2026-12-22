@@ -1,27 +1,24 @@
+
 import { skillStacks } from "@/data/skills";
 import type { ElementType } from "react";
 import Heading from "../ui/Heading";
 
 function Skills() {
   return (
-    <section id="skills" className="py-8">
+    <section id="skills" className="pt-12">
       <Heading heading="Skills" />
 
-      <div className="mt-6">
+      <div className="flex flex-col">
         {skillStacks.map((stack) => (
           <div
             key={stack.category}
-            className="border-foreground/10 grid gap-3 py-5 sm:grid-cols-[10rem_1fr] sm:gap-8"
+            className="grid gap-3 py-4 sm:gap-8"
           >
-            {/* Category */}
-            <div className="flex items-baseline gap-2 sm:block">
-              <h3 className="text-foreground text-sm font-medium">
-                {stack.category}
-              </h3>
-            </div>
+            <h3 className="text-sm font-medium text-foreground">
+              {stack.category}
+            </h3>
 
-            {/* Skills */}
-            <ul className="flex flex-wrap gap-2">
+            <ul className="flex flex-wrap gap-x-5 gap-y-3">
               {stack.skills.map((skill) => {
                 const Icon = skill.icon as ElementType<{
                   size?: number;
@@ -30,17 +27,10 @@ function Skills() {
                 return (
                   <li
                     key={skill.name}
-                    className="group border-foreground/10 bg-foreground/[0.04] hover:border-foreground/25 hover:bg-foreground/[0.07] flex h-9 items-center gap-2 rounded-lg border px-3 text-sm transition-colors"
+                    className="flex items-center gap-2 p-1 text-sm text-foreground/60 transition-colors hover:text-foreground"
                   >
-                    {Icon ? (
-                      <span className="text-foreground/50 group-hover:text-foreground transition-colors">
-                        <Icon size={16} />
-                      </span>
-                    ) : null}
-
-                    <span className="text-foreground/70 group-hover:text-foreground transition-colors">
-                      {skill.name}
-                    </span>
+                    {Icon && <Icon size={15} />}
+                    {skill.name}
                   </li>
                 );
               })}

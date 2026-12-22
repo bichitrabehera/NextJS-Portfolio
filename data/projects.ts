@@ -22,7 +22,7 @@ export const projects: Record<string, Project> = {
     name: "Worksy",
 
     description:
-      "AI-powered job discovery platform for students and freshers, featuring personalized job recommendations, profile-based onboarding, saved jobs, and application tracking.",
+      "AI-powered job discovery for freshers.",
 
     caseStudy:
       "I built Worksy to simplify job discovery for students and freshers by connecting their skills, preferences, and career goals with relevant opportunities. The platform features profile-based onboarding, personalized job listings, bookmarking, and application tracking, with direct links to external application pages. I focused on creating a streamlined experience with a responsive interface and reusable components.",
@@ -51,7 +51,7 @@ export const projects: Record<string, Project> = {
     name: "AudioLab",
 
     description:
-      "Browser-based audio studio with a 9-band EQ, 8D stereo effects, and real-time visualization.",
+      "Browser-based real-time audio studio.",
 
     caseStudy:
       "I built AudioLab to make real-time audio experimentation accessible directly in the browser without requiring desktop software. The audio processing runs through the Web Audio API, while Canvas handles real-time visualization and Next.js provides the interface. Keeping the processing client-side made the experience immediate and avoided introducing a backend for the core audio workflow.",
@@ -79,7 +79,7 @@ export const projects: Record<string, Project> = {
     name: "Tixly",
 
     description:
-      "AI tool that turns bug screenshots into structured tickets using OCR, LLMs, and Slack integration.",
+      "Turns bug screenshots into tickets.",
 
     caseStudy:
       "I built Tixly to reduce the friction between discovering a bug in a screenshot and turning it into a useful engineering ticket. OCR extracts information from the image, an LLM interprets it into structured ticket content, and Slack provides a natural place to share the result. Keeping these steps separate made the workflow easier to reason about while allowing image extraction and AI interpretation to evolve independently.",
@@ -106,7 +106,7 @@ export const projects: Record<string, Project> = {
     name: "Nature Foods Origin",
 
     description:
-      "Full-stack e-commerce platform for Nature Foods Origin, featuring a premium responsive UI, online ordering and payments, product management, cart and checkout workflows, and a dedicated admin dashboard for managing products, orders, and store operations.",
+      "Full-stack food e-commerce platform.",
 
     caseStudy:
       "I built Nature Foods Origin as a complete e-commerce system rather than a simple storefront. The customer experience covers product discovery, cart, checkout, payments, and ordering, while a separate admin workflow handles products and orders. Next.js provides the application foundation, while Tailwind CSS keeps the storefront responsive and consistent across the experience.",
@@ -125,7 +125,7 @@ export const projects: Record<string, Project> = {
   iconora: {
     name: "Iconora",
 
-    description: "A collection of open-source icons for developers.",
+    description: "Open-source icon collection for developers.",
 
     image: "/assets/iconor.png",
 
@@ -142,7 +142,7 @@ export const projects: Record<string, Project> = {
     name: "README.AI",
 
     description:
-      "Repository analysis tool that scans a GitHub repo, detects its language, framework, and package manager, and generates a structured README with a live Markdown preview.",
+      "Generates READMEs from GitHub repositories.",
 
     caseStudy:
       "I built README.AI to remove the blank-page problem of documenting a project. After a read-only GitHub sign-in, the app analyzes the repository file tree to detect the language, framework, and package manager before any text is written, so the generated README reflects the real project instead of generic filler. The result is shown in a GitHub Flavored Markdown preview and can be copied in one click.",
@@ -163,14 +163,14 @@ export const projects: Record<string, Project> = {
     name: "AI Location Agent",
 
     description:
-      "AI agent that takes a natural-language request for a place and returns a ranked list of results.",
+      "AI-powered location search agent.",
 
     // TODO: add a case study once the repo details are confirmed.
 
     image: "/assets/location-agent.png",
 
     // TODO: fill in the real stack from the repo.
-    techStack: ["NodeJS", "Gemini API","Big Query"],
+    techStack: ["NodeJS", "Gemini API", "Big Query"],
 
     github: "https://github.com/bichitrabehera/location-agent",
     slug: "location-agent",
@@ -182,7 +182,7 @@ export const projects: Record<string, Project> = {
     name: "RAG LangChain",
 
     description:
-      "Retrieval-augmented generation pipeline built with LangChain.",
+      "LangChain rag with queue pipeline.",
 
     // TODO: add a case study once the repo details are confirmed.
 
@@ -197,32 +197,13 @@ export const projects: Record<string, Project> = {
     featured: false,
   },
 
-  devArena: {
-    name: "DevArena",
 
-    description:
-      "Curated hackathon hub that gathers events from top platforms across Web, AI, Blockchain, and Open Source, with deadlines, prizes, and platforms in one feed.",
-
-    caseStudy:
-      "I built DevArena because hackathons are scattered across many platforms and are easy to miss. It brings them into a single browsable list covering Web, AI, Blockchain, and Open Source events, with the deadline, prize, and host platform visible for each one so people can decide quickly what is worth entering.",
-
-    image: "/assets/devarena.png",
-
-    techStack: ["Next.js", "Vercel"],
-
-    link: "https://dev-arena-nine.vercel.app/",
-    linkUrl: "dev-arena-nine.vercel.app",
-    github: "",
-    slug: "devarena",
-    type: "personal",
-    featured: false,
-  },
 
   kinetiq: {
     name: "Kinetiq",
 
     description:
-      "Collection of shadcn components enhanced with sound, motion, and haptic feedback, installable through the shadcn registry.",
+      "Interactive shadcn components with rich feedback.",
 
     caseStudy:
       "I built Kinetiq to make interface interactions feel more physical. Sound is synthesized with the Web Audio API so no audio files are needed, motion uses spring presets from Motion for React, and haptics use the Vibration API and quietly do nothing where it is unsupported. The components install through the shadcn registry and are copied into the project, so developers own and can customize the code. A playground lets you tune all three feedback types together and copy the result.",
@@ -250,7 +231,7 @@ export const projects: Record<string, Project> = {
     name: "Lumora",
 
     description:
-      "Template-based builder for personalized celebration pages: pick a template, add photos, messages, and audio, then share the result as a single mobile-first link.",
+      "Build and share personalized celebration pages.",
 
     caseStudy:
       "I built Lumora so anyone can turn a birthday, anniversary, or apology into a polished one-page website without writing code. Users choose a template, swap in their own photos, words, dates, and a song, preview it on desktop and phone, and share it by link or QR card. The project includes a template gallery, an editor, and sign-in for saving pages.",
@@ -271,7 +252,7 @@ export const projects: Record<string, Project> = {
     name: "GitHub Contributions UI",
 
     description:
-      "Zero-dependency React component that renders a GitHub-style contribution calendar with four themes, published on npm.",
+      "GitHub-style contribution calendar component.",
 
     caseStudy:
       "I built GitHub Contributions UI so developers can add a contribution graph to a portfolio or dashboard without wiring up API keys or extra libraries. It is a single React and TypeScript component styled with Tailwind CSS, available as an npm package, with light, dark, blue, and purple themes and a live demo that works with any GitHub username.",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Heading from "../ui/Heading";
 
 const CELL = 12;
 const GAP = 3;
@@ -29,7 +30,7 @@ const DAY_LABELS = [
 ];
 
 const COLORS = [
-  "color-mix(in oklch, var(--muted-foreground) 3%, transparent)",
+  "color-mix(in oklch, var(--muted-foreground) 10%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 40%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 60%, transparent)",
   "color-mix(in oklch, var(--muted-foreground) 80%, transparent)",
@@ -185,8 +186,9 @@ export default function GithubHeatmap() {
   }
 
   return (
-    <>
-      <section id="github" className="overflow-x-auto p-2 pt-8 pb-4">
+    <div className="pt-12 space-y-6">
+      <Heading heading="GitHub Contributions" />
+      <section id="github" className="overflow-x-auto">
         <div
           className="relative"
           style={{
@@ -245,11 +247,11 @@ export default function GithubHeatmap() {
           </div>
         </div>
       </section>
-      <div className="mt-4 flex overflow-hidden">
-        <p className="text-foreground/60 text-sm">
+      <div className=" flex overflow-hidden">
+        <p className="text-foreground/60 text-sm lowercase">
           Total Contributions: {totalContributions}
         </p>
       </div>
-    </>
+    </div>
   );
 }
